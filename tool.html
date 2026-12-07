@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks every network request: the page cannot send or fetch data anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>ChangeGuard - Change Management Control Testing</title>
+<style>
+  :root{
+    --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --bg:#f4f6f9; --card:#fff;
+    --navy:#1f3a5f; --navy2:#2c5282; --accent:#2563eb;
+    --red:#b42318; --redbg:#fef3f2; --redline:#fecdca;
+    --amber:#b54708; --amberbg:#fffaeb; --amberline:#fedf89;
+    --green:#067647; --greenbg:#ecfdf3; --greenline:#abefc6;
+    --grey:#475467; --greybg:#f2f4f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+  header.top{background:var(--navy);color:#fff}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:8px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:800;letter-spacing:.5px}
+  h1{margin:0;font-size:20px}
+  .brand p{margin:0;font-size:12.5px;opacity:.8}
+  .local{font-size:12.5px;background:rgba(255,255,255,.12);padding:6px 10px;border-radius:999px}
+  .local b{color:#86efac}
+  main{padding:20px 0 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px}
+  .drop{border:2px dashed var(--line);border-radius:10px;padding:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fafbfc}
+  .drop.over{border-color:var(--accent);background:#eff6ff}
+  .drop p{margin:0}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:7px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:#b6bfcc}
+  .btn.primary{background:var(--navy2);border-color:var(--navy2);color:#fff}
+  .btn.primary:hover{background:var(--navy)}
+  .btn.link{border:none;background:none;color:var(--accent);padding:8px 6px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sm{padding:4px 10px;font-size:12.5px}
+  .btn.ok{border-color:var(--red);color:var(--red)}
+  .btn.no{border-color:var(--grey);color:var(--grey)}
+  .msg{margin:10px 0 0}
+  .msg.err{color:var(--red);font-weight:600}
+  .msg.good{color:var(--green);font-weight:600}
+  .muted{color:var(--muted)}
+  details.help{margin-top:12px}
+  details.help summary{cursor:pointer;color:var(--accent);font-weight:600}
+  .runrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);background:#f8f9fb}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:700;border-top:2px solid var(--line)}
+  .overall{border-radius:12px;padding:24px 28px;margin-bottom:18px;border:2px solid;border-left-width:10px;display:flex;gap:22px;align-items:center;box-shadow:0 4px 14px rgba(16,24,40,.08)}
+  .overall .dot{width:72px;height:72px;border-radius:50%;flex:none}
+  .overall h3{margin:0;font-size:28px;font-weight:800;letter-spacing:.01em;line-height:1.15}
+  .overall p{margin:6px 0 0;font-size:15px}
+  .overall p.muted{font-size:13.5px}
+  .overall.red{background:var(--redbg);border-color:var(--red)} .overall.red .dot{background:var(--red);box-shadow:0 0 0 8px var(--redline)} .overall.red h3{color:var(--red)}
+  .overall.yellow{background:var(--amberbg);border-color:#f79009} .overall.yellow .dot{background:#f79009;box-shadow:0 0 0 8px var(--amberline)} .overall.yellow h3{color:var(--amber)}
+  .overall.green{background:var(--greenbg);border-color:#17b26a} .overall.green .dot{background:#17b26a;box-shadow:0 0 0 8px var(--greenline)} .overall.green h3{color:var(--green)}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  @media (max-width:640px){ .tiles{grid-template-columns:repeat(2,1fr)} .overall{flex-direction:column;align-items:flex-start} }
+  .tile{background:#fff;border:1px solid var(--line);border-top:4px solid var(--line);border-radius:10px;padding:12px 14px}
+  .tile.high{border-top-color:var(--red)} .tile.high .v{color:var(--red)}
+  .tile.medium{border-top-color:#f79009} .tile.medium .v{color:var(--amber)}
+  .howto{background:#e8eef6;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--navy)}
+  .howto .wrap{padding-top:9px;padding-bottom:9px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .howto .step{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+  .howto .step b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px}
+  .howto .arrow{color:var(--muted)}
+  tbody tr{transition:background-color .12s}
+  tbody tr:hover td{background:#eef3fb}
+  .tile .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tile .l{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pill.High{background:var(--redbg);color:var(--red);border:1px solid var(--redline)}
+  .pill.Medium{background:var(--amberbg);color:var(--amber);border:1px solid var(--amberline)}
+  .pill.Open{background:var(--greybg);color:var(--grey);border:1px solid var(--line)}
+  .pill.Confirmed{background:var(--redbg);color:var(--red);border:1px solid var(--redline)}
+  .pill.Dismissed{background:var(--greybg);color:var(--grey);border:1px solid var(--line);text-decoration:line-through}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .bar h2{margin:0;margin-right:auto}
+  select,input[type=text]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .ex td:first-child{white-space:nowrap}
+  .ex td.reason{min-width:260px}
+  .ex td.review{min-width:280px}
+  .review input[type=text]{width:100%;margin-bottom:6px}
+  .review .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .review .note{margin:4px 0;white-space:pre-wrap}
+  .review small{color:var(--muted)}
+  .cid{font-weight:700;white-space:nowrap}
+  .ctitle{color:var(--muted);font-size:12.5px}
+  details.src summary{cursor:pointer;color:var(--accent);white-space:nowrap}
+  details.src dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12px;min-width:240px}
+  details.src dt{color:var(--muted)}
+  details.src dd{margin:0;word-break:break-word}
+  .tablewrap{overflow-x:auto}
+  .rules td:first-child{font-weight:700;white-space:nowrap}
+  ul.warn{margin:8px 0 0;padding-left:20px}
+  ul.warn li{margin:3px 0}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
+  .count{color:var(--muted);font-size:12.5px}
+  @media print{ .drop,.btn,select,details.help,header .local{display:none!important} body{background:#fff} .card{border:none;padding:0} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">CG</div>
+      <div><h1>ChangeGuard</h1><p>IT change management control testing</p></div>
+    </div>
+    <div class="local"><b>&#9679;</b> Runs offline &middot; data never leaves this browser</div>
+  </div>
+</header>
+<div class="howto">
+  <div class="wrap">
+    <span>How to use:</span>
+    <span class="step"><b>1</b>Load data</span><span class="arrow">&rarr;</span>
+    <span class="step"><b>2</b>Run tests</span><span class="arrow">&rarr;</span>
+    <span class="step"><b>3</b>Review</span><span class="arrow">&rarr;</span>
+    <span class="step"><b>4</b>Export</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="card">
+    <h2><span class="num">1</span> Load change records</h2>
+    <div class="drop" id="drop">
+      <p><strong>Drop a CSV export here</strong> or</p>
+      <label class="btn">Choose CSV file<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+      <button class="btn" id="sample" type="button">Load sample data</button>
+      <button class="btn link" id="template" type="button">Download blank template</button>
+    </div>
+    <p class="msg" id="loadMsg"></p>
+    <details class="help">
+      <summary>Expected columns</summary>
+      <p>One row per change. Column names are matched loosely (case, spaces and common alternatives are accepted).
+         Dates may be <code>YYYY-MM-DD</code> (recommended) or <code>MM/DD/YYYY</code>, optionally with a time.</p>
+      <div class="tablewrap"><table id="colTable"></table></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Run tests</h2>
+    <div class="runrow">
+      <button class="btn primary" id="run" type="button" disabled>Run tests</button>
+      <span class="muted" id="runMsg">Load a CSV file or the sample data first.</span>
+    </div>
+    <details class="help">
+      <summary>The five rules and how exceptions are rated</summary>
+      <div class="tablewrap"><table class="rules" id="rulesHelp"></table></div>
+      <p class="muted">Overall result: <b>Red</b> if any High exception is not dismissed; <b>Yellow</b> if only Medium exceptions remain;
+        <b>Green</b> if there are no exceptions, or all have been dismissed. Records that cannot be fully tested (for example an unreadable date)
+        are listed under Data warnings rather than silently passed.</p>
+    </details>
+  </section>
+
+  <section id="results" hidden>
+    <div class="overall" id="overall"></div>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="card">
+      <h2>Exceptions by rule</h2>
+      <div class="tablewrap"><table id="ruleTable"></table></div>
+    </div>
+
+    <div class="card" id="warnCard" hidden>
+      <details><summary id="warnSum" style="cursor:pointer;font-weight:600"></summary><ul class="warn" id="warnList"></ul></details>
+    </div>
+
+    <div class="card">
+      <div class="bar">
+        <h2>Exceptions</h2>
+        <select id="fRule" aria-label="Filter by rule"></select>
+        <select id="fSev" aria-label="Filter by severity">
+          <option value="">All ratings</option><option>High</option><option>Medium</option>
+        </select>
+        <select id="fStatus" aria-label="Filter by review status">
+          <option value="">All statuses</option><option>Open</option><option>Confirmed</option><option>Dismissed</option>
+        </select>
+        <button class="btn" id="exportEx" type="button">Export exceptions (CSV)</button>
+        <button class="btn" id="exportPop" type="button">Export full population (CSV)</button>
+      </div>
+      <p class="count" id="showing"></p>
+      <div class="tablewrap">
+        <table class="ex">
+          <thead><tr><th>ID</th><th>Change</th><th>Rule</th><th>Rating</th><th>Reason</th><th>Source row</th><th>Auditor review</th></tr></thead>
+          <tbody id="exBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>ChangeGuard prototype &middot; all processing happens locally in this page &middot; no data is uploaded, stored or transmitted</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Configuration ---------- */
+  var FIELDS = [
+    { key: 'change_id', label: 'Change ID', req: true, aliases: ['change id', 'changeid', 'change number', 'change no', 'change', 'number', 'ticket', 'ticket id', 'ticket number', 'id'] },
+    { key: 'title', label: 'Title', req: false, aliases: ['title', 'change title', 'short description', 'description', 'summary'] },
+    { key: 'change_type', label: 'Change Type', req: true, aliases: ['change type', 'type', 'category', 'change category'] },
+    { key: 'requester', label: 'Requester', req: false, aliases: ['requester', 'requestor', 'requested by'] },
+    { key: 'developer', label: 'Developer', req: true, aliases: ['developer', 'developed by', 'built by', 'assigned to', 'author'] },
+    { key: 'approver', label: 'Approver', req: true, aliases: ['approver', 'approved by', 'cab approver'] },
+    { key: 'approval_date', label: 'Approval Date', req: true, aliases: ['approval date', 'approved date', 'approved on', 'approved at', 'approval timestamp', 'approval datetime'] },
+    { key: 'deployed_by', label: 'Deployed By', req: true, aliases: ['deployed by', 'deployer', 'implemented by', 'implementer', 'released by'] },
+    { key: 'deployment_date', label: 'Deployment Date', req: true, aliases: ['deployment date', 'deployed date', 'deployed on', 'deploy date', 'implementation date', 'implemented date', 'implemented on', 'release date'] },
+    { key: 'testing_evidence', label: 'Testing Evidence', req: true, aliases: ['testing evidence', 'test evidence', 'testing', 'test results', 'test result', 'uat evidence', 'test reference'] },
+    { key: 'pir_date', label: 'PIR Date', req: true, aliases: ['pir date', 'pir', 'post implementation review date', 'post implementation review', 'pir completed', 'pir completed date', 'review date'] }
+  ];
+
+  var RULES = [
+    null,
+    { n: 1, name: 'No approval', rating: 'High', test: 'Approver or approval date is blank.' },
+    { n: 2, name: 'Approved after deployment', rating: 'Medium', test: 'Approval date is later than the deployment date (compared by time when both have times, otherwise by calendar day; same-day is not an exception).' },
+    { n: 3, name: 'Developer deployed own change', rating: 'High', test: 'Developer and Deployed By are the same person (ignoring case, punctuation and word order, so "Malhotra, Raj" = "Raj Malhotra").' },
+    { n: 4, name: 'No testing evidence', rating: 'Medium', test: 'Testing Evidence is blank or a placeholder such as N, No, None, N/A, -, TBD or Pending.' },
+    { n: 5, name: 'Emergency change without PIR within 5 days', rating: 'High / Medium', test: 'Change Type contains "Emergency" and either no PIR date is recorded (High) or the PIR was more than 5 calendar days after deployment (Medium). A missing PIR is not flagged while the 5-day window is still open.' }
+  ];
+
+  var BLANK_WORDS = ['', '-', '--', 'n/a', 'na', 'none', 'null', 'nil'];
+  var NO_EVIDENCE = BLANK_WORDS.concat(['n', 'no', 'not tested', 'no testing', 'tbd', 'pending', 'false', '0', 'not applicable']);
+
+  var S = { fileName: '', records: [], exceptions: [], warnings: [], results: [], runAt: '', ran: false };
+
+  /* ---------- Small helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'disabled' || k === 'hidden' || k === 'selected') el[k] = !!v;
+      else if (k === 'value') el.value = v;
+      else el.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x != null) el.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+      else el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+    return el;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function isBlank(s) { return BLANK_WORDS.indexOf(String(s || '').trim().toLowerCase()) !== -1; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function nameKey(s) { return norm(s).split(' ').filter(Boolean).sort().join(' '); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function todayDay() { var d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; }
+
+  /* ---------- CSV parsing (RFC 4180 style, handles quotes and embedded newlines) ---------- */
+  function detectDelimiter(text) {
+    var line = text.split(/\r\n|\n|\r/)[0] || '';
+    var counts = { ',': 0, ';': 0, '\t': 0 }, q = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (c === '"') q = !q; else if (!q && counts[c] !== undefined) counts[c]++;
+    }
+    if (counts[','] >= counts[';'] && counts[','] >= counts['\t']) return ',';
+    return counts[';'] >= counts['\t'] ? ';' : '\t';
+  }
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var d = detectDelimiter(text), rows = [], row = [], field = '', inQ = false, i = 0, c;
+    while (i < text.length) {
+      c = text[i];
+      if (inQ) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } inQ = false; i++; continue; }
+        field += c; i++; continue;
+      }
+      if (c === '"') { inQ = true; i++; continue; }
+      if (c === d) { row.push(field); field = ''; i++; continue; }
+      if (c === '\r' || c === '\n') {
+        row.push(field); rows.push(row); row = []; field = '';
+        i += (c === '\r' && text[i + 1] === '\n') ? 2 : 1; continue;
+      }
+      field += c; i++;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  /* ---------- Date parsing: YYYY-MM-DD[ HH:MM[:SS]] or MM/DD/YYYY[ HH:MM[:SS] [AM|PM]] ---------- */
+  function parseDate(raw) {
+    var s = String(raw || '').trim(), m, y, mo, d, hh = null, mi = 0, se = 0;
+    if (!s) return null;
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/);
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; if (m[4] != null) { hh = +m[4]; mi = +m[5]; se = +(m[6] || 0); } }
+    else {
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?)?$/);
+      if (!m) return { invalid: true };
+      mo = +m[1]; d = +m[2]; y = +m[3]; if (y < 100) y += 2000;
+      if (m[4] != null) {
+        hh = +m[4]; mi = +m[5]; se = +(m[6] || 0);
+        if (m[7]) { if (hh === 12) hh = 0; if (/p/i.test(m[7])) hh += 12; }
+      }
+    }
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || (hh != null && (hh > 23 || mi > 59 || se > 59))) return { invalid: true };
+    var ms = Date.UTC(y, mo - 1, d);
+    if (new Date(ms).getUTCDate() !== d) return { invalid: true };
+    return { day: ms / 86400000, t: ms + ((hh || 0) * 3600 + mi * 60 + se) * 1000, hasTime: hh != null };
+  }
+
+  /* ---------- Loading ---------- */
+  function mapHeaders(headers) {
+    var normed = headers.map(norm), used = {}, map = {};
+    FIELDS.forEach(function (f) {
+      for (var a = 0; a < f.aliases.length; a++) {
+        var idx = normed.indexOf(f.aliases[a]);
+        while (idx !== -1 && used[idx]) idx = normed.indexOf(f.aliases[a], idx + 1);
+        if (idx !== -1) { map[f.key] = idx; used[idx] = true; return; }
+      }
+      map[f.key] = null;
+    });
+    return map;
+  }
+
+  function setLoadMsg(text, cls) { var el = $('loadMsg'); el.textContent = text; el.className = 'msg ' + (cls || ''); }
+
+  function loadText(text, name) {
+    resetResults();
+    S.records = []; S.fileName = '';
+    $('run').disabled = true;
+    var rows = parseCSV(text);
+    var hi = -1;
+    for (var r = 0; r < rows.length; r++) { if (rows[r].some(function (c) { return c.trim() !== ''; })) { hi = r; break; } }
+    if (hi < 0) { setLoadMsg('The file is empty.', 'err'); return; }
+    var headers = rows[hi].map(function (x) { return x.trim(); });
+    var map = mapHeaders(headers);
+    var missing = FIELDS.filter(function (f) { return f.req && map[f.key] == null; });
+    if (missing.length) {
+      setLoadMsg('Cannot test "' + name + '": missing required column(s): ' + missing.map(function (f) { return f.label; }).join(', ') +
+        '. Open "Expected columns" below or download the blank template.', 'err');
+      $('runMsg').textContent = 'Load a valid CSV file first.';
+      return;
+    }
+    var recs = [];
+    for (var k = hi + 1; k < rows.length; k++) {
+      var row = rows[k];
+      if (!row.some(function (c) { return c.trim() !== ''; })) continue;
+      var v = {};
+      FIELDS.forEach(function (f) { v[f.key] = map[f.key] == null ? '' : String(row[map[f.key]] == null ? '' : row[map[f.key]]).trim(); });
+      recs.push({ row: k + 1, v: v });
+    }
+    if (!recs.length) { setLoadMsg('"' + name + '" has a header row but no change records.', 'err'); return; }
+    S.records = recs; S.fileName = name;
+    var ignored = headers.filter(function (hd, i) { return hd && Object.keys(map).every(function (key) { return map[key] !== i; }); });
+    setLoadMsg('Loaded "' + name + '": ' + plural(recs.length, 'change record') + '.' +
+      (ignored.length ? ' Columns not used by the tests: ' + ignored.join(', ') + '.' : ''), 'good');
+    $('run').disabled = false;
+    $('runMsg').textContent = 'Ready to test ' + plural(recs.length, 'change') + '.';
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    if (/\.(xlsx|xls|xlsm)$/i.test(file.name)) { setLoadMsg('"' + file.name + '" is an Excel workbook. Save it as CSV first, then load the CSV.', 'err'); return; }
+    var fr = new FileReader();
+    fr.onload = function () { loadText(String(fr.result), file.name); };
+    fr.onerror = function () { setLoadMsg('Could not read "' + file.name + '".', 'err'); };
+    fr.readAsText(file);
+  }
+
+  /* ---------- Sample data (fictional) ---------- */
+  var SAMPLE_HEADER = ['Change ID', 'Title', 'Change Type', 'Requester', 'Developer', 'Approver', 'Approval Date', 'Deployed By', 'Deployment Date', 'Testing Evidence', 'PIR Date'];
+  var SAMPLE = [
+    ['CHG-1001', 'Update GL account mapping for new cost centers', 'Normal', 'Claire Dunn', 'Priya Shah', 'Maria Chen', '2026-01-05', 'Jorge Rivera', '2026-01-08', 'TST-1001 UAT sign-off', ''],
+    ['CHG-1002', 'Patch Oracle database to 19.22', 'Standard', 'Mark Ito', 'Tom Becker', 'David Ross', '2026-01-07', 'Sam Ellis', '2026-01-10', 'TST-1002 regression results', ''],
+    ['CHG-1003', 'Add MFA prompt to VPN portal', 'Normal', 'Ellen Park', 'Lena Ortiz', 'Maria Chen', '2026-01-12', 'Jorge Rivera', '2026-01-15', 'TST-1003 test plan and screenshots', ''],
+    ['CHG-1004', 'Modify payroll tax table for 2026 rates', 'Normal', 'Hannah Lee', 'Raj Malhotra', '', '', 'Sam Ellis', '2026-01-16', 'TST-1004 parallel run', ''],
+    ['CHG-1005', 'Firewall rule: allow SFTP to vendor', 'Standard', 'Omar Haddad', 'Kim Nguyen', 'David Ross', '2026-01-19', 'Nora Fitz', '2026-01-20', 'TST-1005 connectivity test', ''],
+    ['CHG-1006', 'Change interest accrual calculation', 'Normal', 'Claire Dunn', 'Priya Shah', 'Aisha Bello', '2026-02-12', 'Jorge Rivera', '2026-02-10', 'TST-1006 UAT sign-off', ''],
+    ['CHG-1007', 'Upgrade loan origination system to v8.4', 'Normal', 'Mark Ito', 'Ben Carter', 'Maria Chen', '2026-02-02', 'Sam Ellis', '2026-02-07', 'TST-1007 UAT and regression', ''],
+    ['CHG-1008', 'Fix ACH file header format', 'Normal', 'Hannah Lee', 'Tom Becker', 'David Ross', '2026-02-09', 'Tom Becker', '2026-02-10', 'TST-1008 file validation', ''],
+    ['CHG-1009', 'Restore failed batch job scheduler', 'Emergency', 'Omar Haddad', 'Lena Ortiz', 'Aisha Bello', '2026-02-14', 'Nora Fitz', '2026-02-14', 'TST-1009 smoke test', '2026-02-17'],
+    ['CHG-1010', 'Add new report to treasury dashboard', 'Normal', 'Ellen Park', 'Kim Nguyen', 'Maria Chen', '2026-02-18', 'Jorge Rivera', '2026-02-20', '', ''],
+    ['CHG-1011', 'Rotate SSL certificates on web banking', 'Standard', 'Mark Ito', 'Ben Carter', 'David Ross', '2026-02-23', 'Sam Ellis', '2026-02-24', 'TST-1011 certificate validation', ''],
+    ['CHG-1012', 'Update AML monitoring thresholds', 'Normal', 'Claire Dunn', 'Raj Malhotra', 'Aisha Bello', '', 'Nora Fitz', '2026-03-02', 'TST-1012 threshold back-test', ''],
+    ['CHG-1013', 'Patch critical OpenSSL vulnerability', 'Emergency', 'Omar Haddad', 'Priya Shah', 'Maria Chen', '2026-03-04', 'Jorge Rivera', '2026-03-04', 'TST-1013 vulnerability rescan', ''],
+    ['CHG-1014', 'New user role for teller supervisors', 'Normal', 'Hannah Lee', 'Kim Nguyen', 'David Ross', '2026-03-06', 'Sam Ellis', '2026-03-09', 'TST-1014 role test cases', ''],
+    ['CHG-1015', 'Modify wire transfer limits table', 'Normal', 'Ellen Park', 'Tom Becker', 'Maria Chen', '2026-03-19', 'Nora Fitz', '2026-03-13', 'TST-1015 UAT sign-off', ''],
+    ['CHG-1016', 'Decommission legacy fax server', 'Standard', 'Mark Ito', 'Ben Carter', 'Aisha Bello', '2026-03-16', 'Jorge Rivera', '2026-03-18', 'TST-1016 dependency check', ''],
+    ['CHG-1017', 'Update customer statement template', 'Normal', 'Claire Dunn', 'Lena Ortiz', 'David Ross', '2026-03-23', 'Sam Ellis', '2026-03-25', 'TST-1017 print proof review', ''],
+    ['CHG-1018', 'Change GL batch posting script', 'Normal', 'Hannah Lee', 'Priya Shah', 'Maria Chen', '2026-03-30', 'Priya Shah', '2026-04-01', 'TST-1018 reconciliation test', ''],
+    ['CHG-1019', 'Increase core banking database storage', 'Standard', 'Omar Haddad', 'Raj Malhotra', 'David Ross', '2026-04-03', 'Nora Fitz', '2026-04-04', 'TST-1019 capacity check', ''],
+    ['CHG-1020', 'Add field to loan servicing screen', 'Normal', 'Ellen Park', 'Ben Carter', 'Aisha Bello', '2026-04-08', 'Jorge Rivera', '2026-04-10', 'N/A', ''],
+    ['CHG-1021', 'Fix card authorization outage', 'Emergency', 'Mark Ito', 'Kim Nguyen', 'Maria Chen', '2026-04-14', 'Sam Ellis', '2026-04-14', 'TST-1021 transaction test', '2026-04-23'],
+    ['CHG-1022', 'Update password policy in Active Directory', 'Normal', 'Claire Dunn', 'Tom Becker', 'David Ross', '2026-04-20', 'Nora Fitz', '2026-04-22', 'TST-1022 policy test', ''],
+    ['CHG-1023', 'Change overdraft fee schedule', 'Normal', 'Hannah Lee', 'Lena Ortiz', '', '', 'Jorge Rivera', '2026-04-27', '', ''],
+    ['CHG-1024', 'Patch Windows servers (April cycle)', 'Standard', 'Omar Haddad', 'Raj Malhotra', 'Aisha Bello', '2026-04-28', 'Sam Ellis', '2026-04-30', 'TST-1024 post-patch checks', ''],
+    ['CHG-1025', 'Modify interest rate feed interface', 'Normal', 'Ellen Park', 'Raj Malhotra', 'Maria Chen', '2026-05-04', 'Malhotra, Raj', '2026-05-06', 'TST-1025 interface test', ''],
+    ['CHG-1026', 'Add audit logging to admin console', 'Normal', 'Mark Ito', 'Kim Nguyen', 'David Ross', '2026-05-11', 'Nora Fitz', '2026-05-13', 'TST-1026 log review', ''],
+    ['CHG-1027', 'Block fraudulent IP range', 'Emergency', 'Claire Dunn', 'Ben Carter', 'Aisha Bello', '2026-05-19', 'Jorge Rivera', '2026-05-18', 'TST-1027 block verified', '2026-05-21'],
+    ['CHG-1028', 'Update branch hours in online banking', 'Standard', 'Hannah Lee', 'Lena Ortiz', 'Maria Chen', '2026-05-25', 'Sam Ellis', '2026-05-26', 'None', ''],
+    ['CHG-1029', 'Restart stuck payment queue', 'Emergency', 'Omar Haddad', 'Tom Becker', 'David Ross', '2026-06-02', 'Nora Fitz', '2026-06-02', 'TST-1029 queue drained', ''],
+    ['CHG-1030', 'Correct DNS record for mobile app', 'Emergency', 'Ellen Park', 'Priya Shah', 'Maria Chen', '2026-06-09', 'Jorge Rivera', '2026-06-09', 'TST-1030 resolution test', '2026-06-14']
+  ];
+  function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'); }
+
+  /* ---------- The five tests ---------- */
+  function runTests() {
+    if (S.exceptions.some(function (e) { return e.status !== 'Open' || (e.draft || '').trim(); }) &&
+        !window.confirm('Running the tests again will clear the confirm/dismiss decisions you have recorded. Continue?')) return;
+
+    var today = todayDay(), ex = [], warns = [], results = [], seen = {};
+    S.records.forEach(function (rec) {
+      var v = rec.v, res = { rec: rec, r: [null, '', '', '', '', ''] };
+      var id = v.change_id || '(no ID)';
+      function add(rule, sev, reason) { ex.push({ rule: rule, sev: sev, reason: reason, rec: rec }); res.r[rule] = 'Exception'; }
+      function warn(msg) { warns.push({ row: rec.row, id: id, msg: msg }); }
+
+      if (!v.change_id) warn('Change ID is blank.');
+      else if (seen[v.change_id.toLowerCase()]) warn('Duplicate Change ID (also on row ' + seen[v.change_id.toLowerCase()] + ').');
+      else seen[v.change_id.toLowerCase()] = rec.row;
+
+      var apBlank = isBlank(v.approver), adBlank = isBlank(v.approval_date);
+      var ad = adBlank ? null : parseDate(v.approval_date);
+      var dd = isBlank(v.deployment_date) ? null : parseDate(v.deployment_date);
+      var ddOk = !!(dd && !dd.invalid);
+      if (!dd) warn('No deployment date recorded; rules 2 and 5 could not be fully evaluated.');
+      else if (dd.invalid) warn('Deployment date "' + v.deployment_date + '" is not a recognised date; rules 2 and 5 could not be fully evaluated.');
+
+      // Rule 1 - No approval
+      if (apBlank || adBlank) {
+        add(1, 'High', apBlank && adBlank ? 'No approver and no approval date recorded.'
+          : apBlank ? 'Approval date ' + v.approval_date + ' is recorded but no approver is named.'
+          : 'Approver "' + v.approver + '" is named but no approval date is recorded.');
+      } else if (ad.invalid) {
+        res.r[1] = 'Not evaluated';
+        warn('Approval date "' + v.approval_date + '" is not a recognised date; rules 1 and 2 could not be evaluated.');
+      } else res.r[1] = 'Pass';
+
+      // Rule 2 - Approved after deployment
+      if (ad && !ad.invalid && ddOk) {
+        var after = (ad.hasTime && dd.hasTime) ? ad.t > dd.t : ad.day > dd.day;
+        if (after) {
+          var days = ad.day - dd.day;
+          var gap = days > 0 ? plural(days, 'day') : plural(Math.round((ad.t - dd.t) / 360000) / 10, 'hour');
+          add(2, 'Medium', 'Approved ' + v.approval_date + ', which is ' + gap + ' after deployment on ' + v.deployment_date + '.');
+        } else res.r[2] = 'Pass';
+      } else res.r[2] = 'Not evaluated';
+
+      // Rule 3 - Developer deployed own change
+      var devBlank = isBlank(v.developer), depBlank = isBlank(v.deployed_by);
+      if (devBlank || depBlank) {
+        res.r[3] = 'Not evaluated';
+        warn((devBlank && depBlank ? 'Developer and Deployed By are' : devBlank ? 'Developer is' : 'Deployed By is') + ' not recorded; rule 3 could not be evaluated.');
+      } else if (nameKey(v.developer) === nameKey(v.deployed_by)) {
+        add(3, 'High', 'Developer "' + v.developer + '" also deployed the change to production (Deployed By: "' + v.deployed_by + '").');
+      } else res.r[3] = 'Pass';
+
+      // Rule 4 - No testing evidence
+      if (NO_EVIDENCE.indexOf(v.testing_evidence.toLowerCase()) !== -1) {
+        add(4, 'Medium', v.testing_evidence ? 'Testing evidence recorded only as "' + v.testing_evidence + '".' : 'Testing evidence field is blank.');
+      } else res.r[4] = 'Pass';
+
+      // Rule 5 - Emergency change without PIR within 5 days
+      if (!/emergency/i.test(v.change_type)) res.r[5] = 'N/A';
+      else if (isBlank(v.pir_date)) {
+        if (ddOk && today - dd.day <= 5 && today - dd.day >= 0) {
+          res.r[5] = 'Not yet due';
+          warn('Emergency change deployed ' + v.deployment_date + ' has no PIR yet, but the 5-day window is still open.');
+        } else {
+          add(5, 'High', 'Emergency change' + (ddOk ? ' deployed ' + v.deployment_date : '') + ' has no post-implementation review recorded.');
+        }
+      } else {
+        var pd = parseDate(v.pir_date);
+        if (pd.invalid) { res.r[5] = 'Not evaluated'; warn('PIR date "' + v.pir_date + '" is not a recognised date; rule 5 could not be evaluated.'); }
+        else if (!ddOk) res.r[5] = 'Not evaluated';
+        else {
+          var lag = pd.day - dd.day;
+          if (lag < 0) { res.r[5] = 'Not evaluated'; warn('PIR date ' + v.pir_date + ' is before the deployment date ' + v.deployment_date + '; check the record.'); }
+          else if (lag > 5) add(5, 'Medium', 'Post-implementation review on ' + v.pir_date + ' was ' + plural(lag, 'day') + ' after deployment on ' + v.deployment_date + ' (limit: 5 days).');
+          else res.r[5] = 'Pass';
+        }
+      }
+      results.push(res);
+    });
+
+    ex.sort(function (a, b) { return a.rec.row - b.rec.row || a.rule - b.rule; });
+    ex.forEach(function (e, i) { e.eid = 'EX-' + String(i + 1).padStart(3, '0'); e.status = 'Open'; e.note = ''; e.draft = ''; e.reviewedAt = ''; });
+
+    S.exceptions = ex; S.warnings = warns; S.results = results; S.runAt = stamp(new Date()); S.ran = true;
+    $('runMsg').textContent = 'Tested ' + plural(results.length, 'change') + ' from "' + S.fileName + '" at ' + S.runAt + '.';
+    buildRuleFilter();
+    $('fSev').value = ''; $('fStatus').value = '';
+    $('results').hidden = false;
+    renderAll();
+    $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetResults() {
+    S.exceptions = []; S.warnings = []; S.results = []; S.ran = false;
+    $('results').hidden = true;
+  }
+
+  /* ---------- Rendering ---------- */
+  function renderAll() { renderSummary(); renderTable(); }
+
+  function renderSummary() {
+    var ex = S.exceptions, active = ex.filter(function (e) { return e.status !== 'Dismissed'; });
+    var hi = active.filter(function (e) { return e.sev === 'High'; }).length;
+    var med = active.filter(function (e) { return e.sev === 'Medium'; }).length;
+    var open = ex.filter(function (e) { return e.status === 'Open'; }).length;
+    var conf = ex.filter(function (e) { return e.status === 'Confirmed'; }).length;
+    var dism = ex.filter(function (e) { return e.status === 'Dismissed'; }).length;
+    var changesHit = {}; ex.forEach(function (e) { changesHit[e.rec.row] = 1; });
+    var nHit = Object.keys(changesHit).length;
+
+    var o = $('overall'), level, title, sub;
+    if (hi) { level = 'red'; title = 'RED - High-rated exceptions'; sub = 'Not dismissed: ' + hi + ' High and ' + med + ' Medium exception' + (hi + med === 1 ? '' : 's') + '.'; }
+    else if (med) { level = 'yellow'; title = 'YELLOW - Medium-rated exceptions only'; sub = 'Not dismissed: ' + plural(med, 'Medium exception') + '. No High exceptions remain.'; }
+    else { level = 'green'; title = 'GREEN - No exceptions remaining'; sub = ex.length ? 'All ' + plural(ex.length, 'exception') + ' have been dismissed with a written reason.' : 'No exceptions were found in the changes tested.'; }
+    o.className = 'overall ' + level; clear(o);
+    o.appendChild(h('div', { class: 'dot' }));
+    o.appendChild(h('div', null, h('h3', { text: title }), h('p', { text: sub }),
+      h('p', { class: 'muted', text: open ? plural(open, 'exception') + ' still awaiting auditor review. The result updates as you confirm or dismiss.' : (ex.length ? 'All exceptions have been reviewed.' : '') })));
+
+    var tiles = $('tiles'); clear(tiles);
+    [['Changes tested', S.results.length], ['Changes with exceptions', nHit], ['Exceptions found', ex.length],
+     ['High (open + confirmed)', hi, 'high'], ['Medium (open + confirmed)', med, 'medium'], ['Awaiting review', open], ['Confirmed', conf], ['Dismissed', dism]
+    ].forEach(function (t) { tiles.appendChild(h('div', { class: 'tile' + (t[2] ? ' ' + t[2] : '') }, h('div', { class: 'v', text: String(t[1]) }), h('div', { class: 'l', text: t[0] }))); });
+
+    var rt = $('ruleTable'); clear(rt);
+    rt.appendChild(h('thead', null, h('tr', null, ['Rule', 'Description', 'Rating', 'Exceptions', 'High', 'Medium', 'Open', 'Confirmed', 'Dismissed'].map(function (c, i) {
+      return h('th', { class: i >= 3 ? 'n' : null, text: c });
+    }))));
+    var tb = h('tbody'), tot = [0, 0, 0, 0, 0, 0];
+    for (var n = 1; n <= 5; n++) {
+      var re = ex.filter(function (e) { return e.rule === n; });
+      var c = [re.length,
+        re.filter(function (e) { return e.sev === 'High'; }).length,
+        re.filter(function (e) { return e.sev === 'Medium'; }).length,
+        re.filter(function (e) { return e.status === 'Open'; }).length,
+        re.filter(function (e) { return e.status === 'Confirmed'; }).length,
+        re.filter(function (e) { return e.status === 'Dismissed'; }).length];
+      c.forEach(function (x, i) { tot[i] += x; });
+      tb.appendChild(h('tr', null, h('td', { text: String(n) }), h('td', { text: RULES[n].name }), h('td', { text: RULES[n].rating }),
+        c.map(function (x) { return h('td', { class: 'n', text: String(x) }); })));
+    }
+    tb.appendChild(h('tr', { class: 'total' }, h('td'), h('td', { text: 'Total' }), h('td'), tot.map(function (x) { return h('td', { class: 'n', text: String(x) }); })));
+    rt.appendChild(tb);
+
+    var wc = $('warnCard'), wl = $('warnList'); clear(wl);
+    wc.hidden = !S.warnings.length;
+    $('warnSum').textContent = 'Data warnings (' + S.warnings.length + ') - records that could not be fully tested; follow up before concluding';
+    S.warnings.forEach(function (w) { wl.appendChild(h('li', null, h('b', { text: 'Row ' + w.row + ' - ' + w.id + ': ' }), w.msg)); });
+  }
+
+  function buildRuleFilter() {
+    var f = $('fRule'); clear(f);
+    f.appendChild(h('option', { value: '', text: 'All rules' }));
+    for (var n = 1; n <= 5; n++) f.appendChild(h('option', { value: String(n), text: 'Rule ' + n + ': ' + RULES[n].name }));
+  }
+
+  function renderTable() {
+    var body = $('exBody'); clear(body);
+    var fr = $('fRule').value, fs = $('fSev').value, fst = $('fStatus').value;
+    var list = S.exceptions.filter(function (e) {
+      return (!fr || String(e.rule) === fr) && (!fs || e.sev === fs) && (!fst || e.status === fst);
+    });
+    $('showing').textContent = 'Showing ' + list.length + ' of ' + plural(S.exceptions.length, 'exception') + '.';
+    $('exportEx').disabled = !S.exceptions.length;
+    if (!list.length) {
+      body.appendChild(h('tr', null, h('td', { colspan: '7', class: 'muted', text: S.exceptions.length ? 'No exceptions match the filters.' : 'No exceptions found. Every change passed all five rules.' })));
+      return;
+    }
+    list.forEach(function (e) { body.appendChild(renderRow(e)); });
+  }
+
+  function renderRow(e) {
+    var v = e.rec.v;
+    var dl = h('dl');
+    FIELDS.forEach(function (f) { dl.appendChild(h('dt', { text: f.label })); dl.appendChild(h('dd', { text: v[f.key] || '(blank)' })); });
+    var src = h('details', { class: 'src' }, h('summary', { text: 'Row ' + e.rec.row }), dl);
+
+    var review;
+    if (e.status === 'Open') {
+      var inp = h('input', { type: 'text', 'data-eid': e.eid, value: e.draft, placeholder: 'Reason (required to dismiss)', 'aria-label': 'Reason for ' + e.eid });
+      var empty = !e.draft.trim();
+      review = h('div', { class: 'review' }, inp, h('div', { class: 'acts' },
+        h('button', { class: 'btn sm ok', type: 'button', 'data-act': 'Confirmed', 'data-eid': e.eid, text: 'Confirm exception' }),
+        h('button', { class: 'btn sm no', type: 'button', 'data-act': 'Dismissed', 'data-eid': e.eid, disabled: empty, text: 'Dismiss' })));
+    } else {
+      review = h('div', { class: 'review' }, h('span', { class: 'pill ' + e.status, text: e.status }),
+        h('div', { class: 'note', text: e.note }), h('small', { text: 'Reviewed ' + e.reviewedAt + ' ' }),
+        h('button', { class: 'btn link sm', type: 'button', 'data-act': 'reopen', 'data-eid': e.eid, text: 'Reopen' }));
+    }
+    return h('tr', { 'data-eid': e.eid },
+      h('td', { text: e.eid }),
+      h('td', null, h('div', { class: 'cid', text: v.change_id || '(no ID)' }), h('div', { class: 'ctitle', text: v.title }), h('div', { class: 'ctitle', text: v.change_type })),
+      h('td', { text: e.rule + '. ' + RULES[e.rule].name }),
+      h('td', null, h('span', { class: 'pill ' + e.sev, text: e.sev })),
+      h('td', { class: 'reason', text: e.reason }),
+      h('td', null, src),
+      h('td', { class: 'review' }, review));
+  }
+
+  function findEx(eid) { for (var i = 0; i < S.exceptions.length; i++) if (S.exceptions[i].eid === eid) return S.exceptions[i]; return null; }
+
+  /* ---------- Export ---------- */
+  function csvCell(val) {
+    var s = val == null ? '' : String(val);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // guard against spreadsheet formula injection
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function download(name, text) {
+    var blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function fileStamp() { return S.runAt.replace(/[-: ]/g, '').slice(0, 12); }
+
+  function exportExceptions() {
+    var rows = [['Exception ID', 'Change ID', 'Title', 'Change Type', 'Rule No', 'Rule', 'Rating', 'Reason', 'Source File', 'Source Row',
+      'Review Status', 'Auditor Reason', 'Reviewed At', 'Test Run At']];
+    S.exceptions.forEach(function (e) {
+      var v = e.rec.v;
+      rows.push([e.eid, v.change_id, v.title, v.change_type, e.rule, RULES[e.rule].name, e.sev, e.reason, S.fileName, e.rec.row,
+        e.status, e.note, e.reviewedAt, S.runAt]);
+    });
+    download('ChangeGuard_exceptions_' + fileStamp() + '.csv', toCSV(rows));
+  }
+  function exportPopulation() {
+    var rows = [['Source Row'].concat(FIELDS.map(function (f) { return f.label; }),
+      [1, 2, 3, 4, 5].map(function (n) { return 'Rule ' + n + ' - ' + RULES[n].name; }), ['Exception Count', 'Source File', 'Test Run At'])];
+    S.results.forEach(function (r) {
+      var cnt = S.exceptions.filter(function (e) { return e.rec === r.rec; }).length;
+      rows.push([r.rec.row].concat(FIELDS.map(function (f) { return r.rec.v[f.key]; }), r.r.slice(1), [cnt, S.fileName, S.runAt]));
+    });
+    download('ChangeGuard_population_' + fileStamp() + '.csv', toCSV(rows));
+  }
+
+  /* ---------- Static help tables ---------- */
+  function buildHelp() {
+    var ct = $('colTable');
+    ct.appendChild(h('thead', null, h('tr', null, h('th', { text: 'Column' }), h('th', { text: 'Required' }), h('th', { text: 'Also accepted as' }))));
+    var tb = h('tbody');
+    FIELDS.forEach(function (f) { tb.appendChild(h('tr', null, h('td', { text: f.label }), h('td', { text: f.req ? 'Yes' : 'No' }), h('td', { class: 'muted', text: f.aliases.join(', ') }))); });
+    ct.appendChild(tb);
+    var rh = $('rulesHelp');
+    rh.appendChild(h('thead', null, h('tr', null, h('th', { text: 'Rule' }), h('th', { text: 'Exception when' }), h('th', { text: 'Rating' }))));
+    var rb = h('tbody');
+    for (var n = 1; n <= 5; n++) rb.appendChild(h('tr', null, h('td', { text: n + '. ' + RULES[n].name }), h('td', { text: RULES[n].test }), h('td', { text: RULES[n].rating })));
+    rh.appendChild(rb);
+  }
+
+  /* ---------- Events ---------- */
+  $('file').addEventListener('change', function (ev) { readFile(ev.target.files[0]); ev.target.value = ''; });
+  $('sample').addEventListener('click', function () { loadText(toCSV([SAMPLE_HEADER].concat(SAMPLE)), 'ChangeGuard sample data (fictional)'); });
+  $('template').addEventListener('click', function () {
+    download('ChangeGuard_template.csv', toCSV([FIELDS.map(function (f) { return f.label; }),
+      ['CHG-0001', 'Example change', 'Normal', 'Requester Name', 'Developer Name', 'Approver Name', '2026-01-05', 'Deployer Name', '2026-01-08', 'TST-0001 UAT sign-off', '']]));
+  });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (ev) { ev.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (ev) { ev.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (ev) { if (ev.dataTransfer && ev.dataTransfer.files.length) readFile(ev.dataTransfer.files[0]); });
+  // Stop a file dropped elsewhere on the page from navigating away
+  window.addEventListener('dragover', function (ev) { ev.preventDefault(); });
+  window.addEventListener('drop', function (ev) { ev.preventDefault(); });
+
+  $('run').addEventListener('click', runTests);
+  ['fRule', 'fSev', 'fStatus'].forEach(function (id) { $(id).addEventListener('change', renderTable); });
+  $('exportEx').addEventListener('click', exportExceptions);
+  $('exportPop').addEventListener('click', exportPopulation);
+
+  $('exBody').addEventListener('input', function (ev) {
+    var t = ev.target; if (!t.matches('input[data-eid]')) return;
+    var e = findEx(t.getAttribute('data-eid')); if (!e) return;
+    e.draft = t.value;
+    var tr = t.closest('tr');
+    tr.querySelectorAll('button[data-act="Dismissed"]').forEach(function (b) { b.disabled = !t.value.trim(); });
+  });
+  $('exBody').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-act]'); if (!b) return;
+    var e = findEx(b.getAttribute('data-eid')); if (!e) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'reopen') { e.draft = e.note; e.status = 'Open'; e.note = ''; e.reviewedAt = ''; }
+    else {
+      if (act === 'Dismissed' && !e.draft.trim()) return;
+      e.status = act; e.note = e.draft.trim(); e.draft = ''; e.reviewedAt = stamp(new Date());
+    }
+    renderAll();
+  });
+
+  buildHelp();
+  buildRuleFilter();
+})();
+</script>
+</body>
+</html>

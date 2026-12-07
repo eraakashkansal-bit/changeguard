@@ -1,0 +1,11 @@
+Change Number,Short Description,Type,Developed By,Approved By,Approved On,Implemented By,Implementation Date,Test Results,PIR
+CHG-2001,Update loan fee table,Normal,Anna Kim,Mike Ross,03/02/2026,Leo Park,03/04/2026,UAT-2001 signed,
+CHG-2002,Patch email server,Normal,Ravi Patel,,,Leo Park,03/05/2026,UAT-2002 passed,
+CHG-2003,Change ATM limits,Normal,Sara Lopez,Mike Ross,03/10/2026,Leo Park,03/06/2026,UAT-2003 signed,
+CHG-2004,Fix login page bug,Normal,anna kim,Mike Ross,03/11/2026,ANNA KIM,03/12/2026,UAT-2004 passed,
+CHG-2005,Add report column,Normal,Ravi Patel,Mike Ross,03/13/2026,Leo Park,03/15/2026,TBD,
+CHG-2006,Restore payment service,Emergency,Sara Lopez,Mike Ross,03/16/2026,Leo Park,03/16/2026,Smoke test OK,
+CHG-2007,Block phishing domain,Emergency,Anna Kim,Mike Ross,03/18/2026,Leo Park,03/18/2026,Verified block,03/30/2026
+CHG-2008,Renew web certificate,Emergency,Ravi Patel,Mike Ross,03/20/2026,Leo Park,03/20/2026,Cert check OK,03/23/2026
+CHG-2009,Update branch hours,Normal,Sara Lopez,Mike Ross,03/22/2026,Leo Park,03/24/2026,UAT-2009 signed,
+CHG-2010,Change wire cutoff time,Normal,Ravi Patel,Mike Ross,03/25/2026,Ravi Patel,03/26/2026,,
